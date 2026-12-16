@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -------------------------
+// ENUMS
+// -------------------------
+
+enum AgentTaskType {
+  ISSUE_INVESTIGATION
+  CODE_FIX
+  CODE_QUESTION
+}
+
+enum AgentTaskStatus {
+  PENDING
+  ANALYZING
+  PLANNING
+  IN_PROGRESS
+  TESTING
+  WAITING_FOR_APPROVAL
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ExecutionStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum StepStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+}
+
+enum PullRequestStatus {
+  OPEN
+  CLOSED
+  MERGED
+}
+
+// -------------------------
+// USER
+// -------------------------
+
+model User {
+  id           String  @id @default(cuid())
+  githubUserId String  @unique
+  githubLogin  String  @unique
+  displayName  String?
+  avatarUrl    String?
+
+  installations GitHubInstallation[]
+  tasks         AgentTask[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// -------------------------
+// GITHUB INSTALLATION
+// -------------------------
+
+model GitHubInstallation {
+  id                   String @id @default(cuid())
+  githubInstallationId String @unique
+
+  accountLogin String
+  accountType  String
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  repositories Repository[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// -------------------------
+// REPOSITORY
+// -------------------------
+
+model Repository {
+  id                 String @id @default(cuid())
+  githubRepositoryId String @unique
+
+  name          String
+  fullName      String
+  ownerLogin    String
+  defaultBranch String  @default("main")
+  htmlUrl       String
+  isPrivate     Boolean @default(false)
+
+  installationId String
+  installation   GitHubInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+
+  tasks        AgentTask[]
+  pullRequests PullRequest[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([installationId, fullName])
+  @@index([installationId])
+}
+
+// -------------------------
+// AGENT TASK
+// -------------------------
+
+model AgentTask {
+  id          String @id @default(cuid())
+  title       String
+  description String
+
+  taskType AgentTaskType
+  status   AgentTaskStatus @default(PENDING)
+
+  githubIssueNumber Int?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  executions  AgentExecution[]
+  pullRequest PullRequest?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([repositoryId, createdAt])
+}
+
+// -------------------------
+// AGENT EXECUTION
+// -------------------------
+
+model AgentExecution {
+  id String @id @default(cuid())
+
+  attempt Int
+  status  ExecutionStatus @default(RUNNING)
+
+  input  Json?
+  output Json?
+
+  summary      String?
+  errorMessage String?
+
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  taskId String
+  task   AgentTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  steps AgentStep[]
+
+  @@unique([taskId, attempt])
+  @@index([taskId, startedAt])
+}
+
+// -------------------------
+// AGENT STEP
+// -------------------------
+
+model AgentStep {
+  id String @id @default(cuid())
+
+  name     String
+  position Int
+  status   StepStatus @default(PENDING)
+
+  input  Json?
+  output Json?
+
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  executionId String
+  execution   AgentExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@unique([executionId, position])
+  @@index([executionId])
+}
+
+// -------------------------
+// PULL REQUEST
+// -------------------------
+
+model PullRequest {
+  id String @id @default(cuid())
+
+  githubPrNumber Int
+  title          String
+  url            String
+  branchName     String
+
+  status PullRequestStatus @default(OPEN)
+
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  taskId String?    @unique
+  task   AgentTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([repositoryId, githubPrNumber])
+  @@index([repositoryId, status])
+}
