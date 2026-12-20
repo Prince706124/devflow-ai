@@ -62,9 +62,24 @@ model User {
 
   installations GitHubInstallation[]
   tasks         AgentTask[]
+  sessions      Session[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Session {
+  id        String @id @default(cuid())
+  tokenHash String @unique
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 // -------------------------
@@ -109,6 +124,12 @@ model Repository {
 
   tasks        AgentTask[]
   pullRequests PullRequest[]
+
+  files              RepositoryFile[]
+  lastIndexedAt      DateTime?
+  lastIndexedTreeSha  String?
+
+  codeChunks CodeChunk[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -224,4 +245,57 @@ model PullRequest {
 
   @@unique([repositoryId, githubPrNumber])
   @@index([repositoryId, status])
+}
+
+model RepositoryFile {
+  id            String   @id @default(cuid())
+  repositoryId  String
+
+  path          String
+  sha           String
+  language      String
+
+  content       String   @db.Text
+  lineCount     Int
+
+  symbols       String[] @default([])
+  analysisJson  String   @db.Text
+
+  chunks CodeChunk[]
+
+  indexedAt     DateTime @default(now())
+
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, path])
+  @@index([repositoryId])
+  @@index([repositoryId, language])
+}
+
+model CodeChunk {
+  id               String   @id @default(cuid())
+
+  repositoryId     String
+  repositoryFileId String
+
+  symbolName       String
+  symbolKind       String
+
+  startLine        Int
+  endLine          Int
+
+  content          String   @db.Text
+  chunkHash        String
+  embedding        Unsupported("vector(768)")?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  repository     Repository     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  repositoryFile RepositoryFile @relation(fields: [repositoryFileId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryFileId, chunkHash])
+  @@index([repositoryId])
+  @@index([repositoryId, symbolName])
+  @@index([repositoryId, symbolKind])
 }

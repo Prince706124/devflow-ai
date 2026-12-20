@@ -2,18 +2,21 @@
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+
 import { env } from './config/env.js'
-import { prisma } from './config/prisma.js'
+import healthRoutes from './modules/health/health.routes.js'
+import { errorHandler } from './middleware/error.middleware.js'
+import cookieParser from 'cookie-parser'
+import authRoutes from './modules/auth/auth.routes.js'
+import githubRoutes from './modules/github/github.routes.js'
+import analysisRoutes from './modules/analysis/analysis.routes.js'
 
 const app = express()
 
-// Hide Express identification header
 app.disable('x-powered-by')
 
-// Security headers
 app.use(helmet())
 
-// Allow requests from our frontend
 app.use(
   cors({
     origin: env.FRONTEND_URL,
@@ -21,36 +24,15 @@ app.use(
   })
 )
 
-// Parse incoming JSON request bodies
 app.use(express.json({ limit: '1mb' }))
 
-// Health-check endpoint
-app.get('/api/health', (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'DevFlow AI backend is running',
-    timestamp: new Date().toISOString(),
-  })
-})
+app.use(cookieParser(env.AUTH_COOKIE_SECRET))
 
-app.get('/api/health/db', async (_req, res) => {
-  try {
-    const userCount = await prisma.user.count()
-
-    res.status(200).json({
-  success: true,
-  message: 'Database connected successfully',
-  userCount,
-})
-  } catch (error) {
-    console.error('Database connection failed:', error)
-
-    res.status(503).json({
-      success: false,
-      message: 'Database connection failed',
-    })
-  }
-})
+// API routes
+app.use('/api/auth', authRoutes)
+app.use('/api/github', githubRoutes)
+app.use('/api/analysis', analysisRoutes)
+app.use('/api/health', healthRoutes)
 
 // Handle unknown routes
 app.use((_req, res) => {
@@ -59,5 +41,8 @@ app.use((_req, res) => {
     message: 'Route not found',
   })
 })
+
+// Global error handler
+app.use(errorHandler)
 
 export default app
