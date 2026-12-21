@@ -1,0 +1,6 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { isEmail } = require('../src/validate')
+test('plain', () => assert.equal(isEmail('ann@example.com'), true))
+test('plus', () => assert.equal(isEmail('ann+news@example.com'), true))
+test('invalid', () => assert.equal(isEmail('ann@'), false))

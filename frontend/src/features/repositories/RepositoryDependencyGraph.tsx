@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import {
   ReactFlow,
   Background,
@@ -16,8 +16,9 @@ import {
   type Edge,
 } from '@xyflow/react'
 
-import { ArrowLeft, FileCode2 } from 'lucide-react'
+import { FileCode2 } from 'lucide-react'
 import { api } from '../../lib/api'
+import { PageHeader } from '../../components/AppLayout'
 
 interface GraphFile {
   id: string
@@ -275,7 +276,6 @@ function buildGraphElements(graph: AnalysisData['dependencyGraph']) {
 
 export default function RepositoryDependencyGraph() {
   const { repositoryId } = useParams()
-  const navigate = useNavigate()
 
   const [nodes, setNodes, onNodesChange] =
     useNodesState<FileFlowNode>([])
@@ -347,189 +347,74 @@ export default function RepositoryDependencyGraph() {
   ]
 
   return (
-    <div className="space-y-6">
-      <div>
-        <button
-          onClick={() => navigate(`/repositories/${repositoryId}`)}
-          className="mb-4 flex items-center gap-2 text-sm text-slate-400 hover:text-white"
-        >
-          <ArrowLeft size={16} />
-          Back to repository
-        </button>
-
-        <h2 className="text-2xl font-bold text-white">
-          Dependency Graph
-        </h2>
-
-        <p className="mt-2 text-sm text-slate-400">
-          {analysis?.repository.fullName ??
-            'Understanding how files are connected'}
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="Dependencies"
+        subtitle={
+          analysis
+            ? `${analysis.summary.filesAnalyzed} files · ${analysis.summary.totalInternalDependencies} internal · ${analysis.summary.totalExternalDependencies} external`
+            : undefined
+        }
+      />
 
       {loading ? (
-        <p className="py-16 text-center text-slate-400">
-          Analyzing repository dependencies...
-        </p>
+        <p className="p-10 text-center text-sm text-slate-400">Analyzing dependencies…</p>
       ) : error ? (
-        <div className="rounded-xl border border-red-500/20 p-6 text-center">
-          <p className="text-red-400">{error}</p>
-        </div>
+        <p className="p-10 text-center text-sm text-red-400">{error}</p>
       ) : analysis ? (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              {
-                label: 'Files analyzed',
-                value: analysis.summary.filesAnalyzed,
-              },
-              {
-                label: 'Imports',
-                value: analysis.summary.totalImports,
-              },
-              {
-                label: 'Internal dependencies',
-                value: analysis.summary.totalInternalDependencies,
-              },
-              {
-                label: 'External dependencies',
-                value: analysis.summary.totalExternalDependencies,
-              },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-slate-800 bg-slate-900/50 p-4"
-              >
-                <p className="text-xs text-slate-400">
-                  {item.label}
-                </p>
-
-                <p className="mt-2 text-2xl font-bold text-white">
-                  {item.value}
-                </p>
-              </div>
-            ))}
-          </div>
-
           {analysis.warnings.length > 0 && (
-            <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
-              <p className="mb-2 text-sm font-semibold text-amber-400">
-                Analysis warnings
-              </p>
-
-              {analysis.warnings.map((warning, index) => (
-                <p key={index} className="text-sm text-slate-400">
-                  {warning}
-                </p>
-              ))}
-            </div>
+            <p className="border-b border-slate-800 px-5 py-2 text-xs text-amber-400">
+              {analysis.warnings.join(' ')}
+            </p>
           )}
 
-          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
-            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-              <h3 className="text-sm font-semibold text-white">
-                File dependency map
-              </h3>
-
-              <span className="text-xs text-slate-500">
-                {nodes.length} nodes · {edges.length} connections
-              </span>
-            </div>
-
-            <div className="h-[600px] w-full">
-              {nodes.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                  No source files found to visualize.
-                </div>
-              ) : (
-                <ReactFlow
-                  nodes={nodes}
-                  edges={edges}
-                  nodeTypes={nodeTypes}
-                  onNodesChange={onNodesChange}
-                  onEdgesChange={onEdgesChange}
-                  nodesConnectable={false}
-                  fitView
-                  minZoom={0.2}
-                  maxZoom={1.5}
-                >
-                  <Background />
-                  <Controls />
-                 <MiniMap
-  pannable
-  zoomable
-  bgColor="#0f172a"
-  maskColor="rgba(148, 163, 184, 0.15)"
-  nodeColor="#6366f1"
-  style={{
-    backgroundColor: '#0f172a',
-    border: '1px solid #334155',
-    borderRadius: '12px',
-    width: 160,
-    height: 100,
-  }}
-/>
-                </ReactFlow>
-              )}
-            </div>
+          <div className="min-h-0 flex-1">
+            {nodes.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                No source files found to visualize.
+              </div>
+            ) : (
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                nodesConnectable={false}
+                fitView
+                minZoom={0.2}
+                maxZoom={1.5}
+              >
+                <Background />
+                <Controls />
+                <MiniMap pannable zoomable nodeColor="#1f6feb" style={{ width: 160, height: 100 }} />
+              </ReactFlow>
+            )}
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-              <h3 className="font-semibold text-white">
-                External packages
-              </h3>
+          <details className="max-h-56 shrink-0 overflow-auto border-t border-slate-800 px-5 py-2 text-xs">
+            <summary className="cursor-pointer text-slate-400">
+              {externalPackages.length} external packages ·{' '}
+              {analysis.dependencyGraph.unresolvedImports.length} unresolved imports
+            </summary>
 
-              <div className="mt-3 flex flex-wrap gap-2">
-                {externalPackages.length > 0 ? (
-                  externalPackages.map((pkg) => (
-                    <span
-                      key={pkg}
-                      className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300"
-                    >
-                      {pkg}
-                    </span>
-                  ))
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    No external imports detected.
-                  </p>
-                )}
-              </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {externalPackages.map((pkg) => (
+                <span key={pkg} className="rounded border border-slate-800 px-2 py-0.5 font-mono text-slate-300">
+                  {pkg}
+                </span>
+              ))}
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-              <h3 className="font-semibold text-white">
-                Unresolved imports
-              </h3>
-
-              <div className="mt-3 space-y-2">
-                {analysis.dependencyGraph.unresolvedImports.length > 0 ? (
-                  analysis.dependencyGraph.unresolvedImports.map(
-                    (item, index) => (
-                      <div key={index} className="text-xs">
-                        <p className="text-slate-300">
-                          {item.source}
-                        </p>
-                        <p className="text-slate-500">
-                          {item.from}: line {item.line}
-                        </p>
-                        <p className="text-amber-400">
-                          {item.reason}
-                        </p>
-                      </div>
-                    )
-                  )
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    No unresolved imports.
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
+            {analysis.dependencyGraph.unresolvedImports.map((item, index) => (
+              <p key={index} className="mt-1 text-slate-500">
+                <span className="text-amber-400">{item.source}</span> — {item.from}:{item.line}, {item.reason}
+              </p>
+            ))}
+          </details>
         </>
       ) : null}
-    </div>
+    </>
   )
 }

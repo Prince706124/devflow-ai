@@ -1,0 +1,6 @@
+{
+  "name": "overdue",
+  "scripts": {
+    "test": "node --test"
+  }
+}

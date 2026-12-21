@@ -1,6 +1,6 @@
 // Hybrid retrieval shared by codebase Q&A and issue investigation.
 import { prisma } from '../../config/prisma.js'
-import { openai } from '../../config/openai.js'
+import { embeddings } from '../../config/llm.js'
 import { env } from '../../config/env.js'
 
 // Must match the vector(768) column in schema.prisma.
@@ -9,7 +9,6 @@ export const EMBEDDING_DIMENSIONS = 768
 const MAX_SELECTED_CHUNKS = 8
 const MAX_CHUNKS_PER_FILE = 3
 const MAX_EMBEDDED_CHARS = 6_000
-const EMBEDDING_BATCH_SIZE = 16
 // Standard reciprocal-rank-fusion constant.
 const RRF_K = 60
 
@@ -43,31 +42,27 @@ function tokenize(text: string): string[] {
   ]
 }
 
-// nomic-embed-text expects a task prefix on documents and queries.
+// Each embedding model wants the task written into the text in its own way.
+function withTask(text: string, task: 'search_document' | 'search_query') {
+  if (!env.OPENAI_EMBEDDING_MODEL.startsWith('gemini')) return `${task}: ${text}`
+
+  return task === 'search_query'
+    ? `task: search result | query: ${text}`
+    : `title: none | text: ${text}`
+}
+
 export async function embed(
   texts: string[],
   task: 'search_document' | 'search_query'
 ): Promise<number[][]> {
-  const vectors: number[][] = []
+  const vectors = await embeddings.embedDocuments(
+    texts.map((text) => withTask(text.slice(0, MAX_EMBEDDED_CHARS), task))
+  )
 
-  for (let start = 0; start < texts.length; start += EMBEDDING_BATCH_SIZE) {
-    const { data } = await openai.embeddings.create({
-      model: env.OPENAI_EMBEDDING_MODEL,
-      input: texts
-        .slice(start, start + EMBEDDING_BATCH_SIZE)
-        .map((text) => `${task}: ${text.slice(0, MAX_EMBEDDED_CHARS)}`),
-      encoding_format: 'float',
-    })
-
-    for (const item of data) {
-      if (item.embedding.length !== EMBEDDING_DIMENSIONS) {
-        throw new Error(
-          `${env.OPENAI_EMBEDDING_MODEL} returned ${item.embedding.length} dimensions, expected ${EMBEDDING_DIMENSIONS}`
-        )
-      }
-
-      vectors.push(item.embedding)
-    }
+  if (vectors.some((vector) => vector.length !== EMBEDDING_DIMENSIONS)) {
+    throw new Error(
+      `${env.OPENAI_EMBEDDING_MODEL} must return ${EMBEDDING_DIMENSIONS} dimensions`
+    )
   }
 
   return vectors

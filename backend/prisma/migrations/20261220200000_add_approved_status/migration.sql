@@ -1,0 +1,1 @@
+ALTER TYPE "AgentTaskStatus" ADD VALUE 'APPROVED';

@@ -23,7 +23,7 @@ export const investigationSchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('custom'),
     title: z.string().trim().min(3).max(200),
-    description: z.string().trim().min(10).max(5000),
+    description: z.string().trim().min(3).max(5000),
     expectedBehavior: optionalText(2000),
     actualBehavior: optionalText(2000),
     stackTrace: optionalText(8000),
@@ -31,7 +31,7 @@ export const investigationSchema = z.discriminatedUnion('mode', [
 ])
 
 // Turns known GitHub and LLM failures into useful responses.
-function handleError(error: unknown, res: Response, next: NextFunction) {
+export function handleError(error: unknown, res: Response, next: NextFunction) {
   if (error instanceof OpenAI.APIError) {
     console.error('AI request failed:', error.message)
 

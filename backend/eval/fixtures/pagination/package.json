@@ -1,0 +1,6 @@
+{
+  "name": "pagination",
+  "scripts": {
+    "test": "node --test"
+  }
+}

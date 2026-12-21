@@ -1,7 +1,9 @@
+import { ChatPromptTemplate } from '@langchain/core/prompts'
+import { StringOutputParser } from '@langchain/core/output_parsers'
 
 import { prisma } from '../../config/prisma.js'
 import { githubApp } from '../../config/github-app.js'
-import { openai } from '../../config/openai.js'
+import { chatModel } from '../../config/llm.js'
 import { env } from '../../config/env.js'
 import { retrieveChunks } from './retrieval.service.js'
 
@@ -84,7 +86,7 @@ export async function askRepositoryQuestion(
   )
 
   // 5. Construct a line-numbered code context.
-  const MAX_CONTEXT_SIZE = 45_000
+  const MAX_CONTEXT_SIZE = Math.min(45_000, env.LLM_CONTEXT_CHARS)
 
 let context = ''
 
@@ -126,10 +128,17 @@ for (const chunk of retrieval.chunks) {
   context += section
 }
 
-  const response = await openai.responses.create({
-  model: env.OPENAI_MODEL,
+  // LangChain chain: prompt template -> model -> plain text.
+  const chain = ChatPromptTemplate.fromMessages([
+    ['system', '{instructions}'],
+    ['user', '{input}'],
+  ])
+    .pipe(chatModel)
+    .pipe(new StringOutputParser())
 
-  instructions: `
+  const answer = (
+    await chain.invoke({
+      instructions: `
 You are DevFlow AI, a software engineering assistant.
 
 Rules:
@@ -144,8 +153,7 @@ Rules:
 7. Use the original absolute line numbers supplied.
 8. Distinguish observed behavior from inference.
 `,
-
-  input: `
+      input: `
 REPOSITORY: ${repository.fullName}
 
 USER QUESTION:
@@ -157,11 +165,8 @@ ${context}
 
 Explain the answer using the supplied evidence.
 `,
-
-  max_output_tokens: 1800,
-})
-
-const answer = response.output_text.trim()
+    })
+  ).trim()
 
 if (!answer) {
   throw new Error('The AI returned an empty response')

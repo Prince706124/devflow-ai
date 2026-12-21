@@ -34,18 +34,40 @@ GITHUB_APP_SLUG: z.string().min(1),
 
 GITHUB_APP_PRIVATE_KEY_PATH: z.string().min(1),
 
-OPENAI_API_KEY: z.string().default('ollama'),
+// Any OpenAI-compatible API. The defaults are Google Gemini's free tier.
+OPENAI_API_KEY: z.string().min(1).default('add-your-gemini-key'),
 
 OPENAI_BASE_URL: z.string()
   .url()
-  .default('http://localhost:11434/v1'),
+  .default('https://generativelanguage.googleapis.com/v1beta/openai/'),
 
-OPENAI_MODEL: z.string()
-  .default('qwen2.5-coder:7b-cpu'),
+OPENAI_MODEL: z.string().default('gemini-3.5-flash-lite'),
 
-OPENAI_EMBEDDING_MODEL: z.string()
-  .default('nomic-embed-text'),
+GITHUB_WEBHOOK_SECRET: z.string().min(16).optional(),
+
+SANDBOX_IMAGE: z.string().default('node:22-alpine'),
+
+// Source code characters per prompt. Lower it for providers with small
+// per-minute token limits.
+LLM_CONTEXT_CHARS: z.coerce.number().int().min(4000).default(40_000),
+
+// Embeddings follow the chat provider unless set separately.
+EMBEDDING_BASE_URL: z.string().url().optional(),
+
+EMBEDDING_API_KEY: z.string().optional(),
+
+OPENAI_EMBEDDING_MODEL: z.string().optional(),
 
 })
 
-export const env = envSchema.parse(process.env)
+const parsed = envSchema.parse(process.env)
+const embeddingBaseUrl = parsed.EMBEDDING_BASE_URL ?? parsed.OPENAI_BASE_URL
+
+export const env = {
+  ...parsed,
+  EMBEDDING_BASE_URL: embeddingBaseUrl,
+  EMBEDDING_API_KEY: parsed.EMBEDDING_API_KEY ?? parsed.OPENAI_API_KEY,
+  OPENAI_EMBEDDING_MODEL:
+    parsed.OPENAI_EMBEDDING_MODEL ??
+    (embeddingBaseUrl.includes('googleapis') ? 'gemini-embedding-2' : 'nomic-embed-text'),
+}

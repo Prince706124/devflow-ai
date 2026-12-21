@@ -1,0 +1,38 @@
+# Render Blueprint for the API. Docker is not available on Render, so the
+# agent still edits code there but cannot run tests or the terminal.
+services:
+  - type: web
+    name: devflow-ai-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build -w backend && npx prisma migrate deploy --config backend/prisma7.config.ts
+    startCommand: npm start -w backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.19.0
+      # Set these in the Render dashboard (they are secrets or depend on your URLs).
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CALLBACK_URL
+        sync: false
+      - key: GITHUB_APP_ID
+        sync: false
+      - key: GITHUB_APP_SLUG
+        sync: false
+      - key: GITHUB_APP_PRIVATE_KEY_PATH
+        value: /etc/secrets/github-app.pem
+      - key: AUTH_COOKIE_SECRET
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false

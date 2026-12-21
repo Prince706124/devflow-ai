@@ -1,0 +1,6 @@
+{
+  "name": "chunk",
+  "scripts": {
+    "test": "node --test"
+  }
+}

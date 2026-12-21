@@ -1,0 +1,133 @@
+{
+  "summary": {
+    "model": "gemini-3.5-flash-lite",
+    "cases": 12,
+    "solved": 10,
+    "solvedFirstAttempt": 9,
+    "averageSeconds": 10,
+    "averageModelCalls": 3,
+    "averageTokens": 1265
+  },
+  "results": [
+    {
+      "name": "pagination",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 11,
+      "modelCalls": 3,
+      "inputTokens": 1206,
+      "outputTokens": 176,
+      "note": ""
+    },
+    {
+      "name": "average",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 7,
+      "modelCalls": 2,
+      "inputTokens": 595,
+      "outputTokens": 167,
+      "note": ""
+    },
+    {
+      "name": "email",
+      "passed": true,
+      "attempts": 2,
+      "seconds": 27,
+      "modelCalls": 4,
+      "inputTokens": 1749,
+      "outputTokens": 396,
+      "note": ""
+    },
+    {
+      "name": "slug",
+      "passed": false,
+      "attempts": 1,
+      "seconds": 7,
+      "modelCalls": 3,
+      "inputTokens": 1170,
+      "outputTokens": 347,
+      "note": "edited the tests"
+    },
+    {
+      "name": "cart",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 7,
+      "modelCalls": 2,
+      "inputTokens": 643,
+      "outputTokens": 182,
+      "note": ""
+    },
+    {
+      "name": "overdue",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 20,
+      "modelCalls": 3,
+      "inputTokens": 1264,
+      "outputTokens": 201,
+      "note": ""
+    },
+    {
+      "name": "capitalize",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 5,
+      "modelCalls": 2,
+      "inputTokens": 591,
+      "outputTokens": 164,
+      "note": ""
+    },
+    {
+      "name": "dedupe",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 10,
+      "modelCalls": 2,
+      "inputTokens": 553,
+      "outputTokens": 201,
+      "note": ""
+    },
+    {
+      "name": "limiter",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 6,
+      "modelCalls": 2,
+      "inputTokens": 631,
+      "outputTokens": 140,
+      "note": ""
+    },
+    {
+      "name": "chunk",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 6,
+      "modelCalls": 3,
+      "inputTokens": 1157,
+      "outputTokens": 249,
+      "note": ""
+    },
+    {
+      "name": "query",
+      "passed": false,
+      "attempts": 2,
+      "seconds": 9,
+      "modelCalls": 4,
+      "inputTokens": 1808,
+      "outputTokens": 296,
+      "note": "no change"
+    },
+    {
+      "name": "invoice",
+      "passed": true,
+      "attempts": 1,
+      "seconds": 7,
+      "modelCalls": 3,
+      "inputTokens": 1060,
+      "outputTokens": 232,
+      "note": ""
+    }
+  ]
+}

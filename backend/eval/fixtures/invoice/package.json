@@ -1,0 +1,6 @@
+{
+  "name": "invoice",
+  "scripts": {
+    "test": "node --test"
+  }
+}

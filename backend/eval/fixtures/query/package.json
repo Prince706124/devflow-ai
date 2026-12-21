@@ -1,0 +1,6 @@
+{
+  "name": "query",
+  "scripts": {
+    "test": "node --test"
+  }
+}

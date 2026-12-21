@@ -1,0 +1,6 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { parseQuery } = require('../src/query')
+test('parses', () => assert.deepEqual(parseQuery('a=1&b=hello%20world'), { a: '1', b: 'hello world' }))
+test('question mark', () => assert.deepEqual(parseQuery('?x=2'), { x: '2' }))
+test('empty', () => assert.deepEqual(parseQuery(''), {}))

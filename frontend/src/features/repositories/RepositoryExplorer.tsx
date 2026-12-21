@@ -1,8 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronRight,
   FileCode2,
@@ -10,6 +9,7 @@ import {
   FolderOpen,
 } from 'lucide-react'
 import { api } from '../../lib/api'
+import { PageHeader } from '../../components/AppLayout'
 
 interface GitTreeEntry {
   path: string
@@ -139,7 +139,7 @@ function TreeNodeRow({
       <div>
         <button
           onClick={() => setIsOpen((previous) => !previous)}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800"
+          className="flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-[13px] text-slate-300 hover:bg-slate-800"
         >
           {isOpen ? (
             <ChevronDown size={15} />
@@ -157,7 +157,7 @@ function TreeNodeRow({
         </button>
 
         {isOpen && (
-          <div className="ml-4 border-l border-slate-800 pl-2">
+          <div className="ml-3.5 border-l border-slate-800 pl-1.5">
             {node.children.map((child) => (
               <TreeNodeRow
                 key={child.path}
@@ -175,7 +175,7 @@ function TreeNodeRow({
   return (
     <button
       onClick={() => onSelect(node)}
-      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${
+      className={`flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-[13px] ${
         selectedPath === node.path
           ? 'bg-indigo-500/15 text-indigo-300'
           : 'text-slate-400 hover:bg-slate-800 hover:text-white'
@@ -189,7 +189,6 @@ function TreeNodeRow({
 
 export default function RepositoryExplorer() {
   const { repositoryId } = useParams()
-  const navigate = useNavigate()
 
   const [repositoryTree, setRepositoryTree] =
     useState<RepositoryTree | null>(null)
@@ -348,185 +347,102 @@ const [indexError, setIndexError] = useState<string | null>(null)
   }
 }
 
+  const message = indexError ?? indexMessage
+
   return (
-    <div className="space-y-6">
-      <div>
+    <>
+      <PageHeader
+        title={repositoryTree?.repository.name ?? 'Files'}
+        subtitle={repositoryTree?.repository.fullName}
+      >
         <button
-          onClick={() => navigate('/repositories')}
-          className="mb-4 flex items-center gap-2 text-sm text-slate-400 hover:text-white"
+          onClick={handleIndexRepository}
+          disabled={indexing}
+          title="Let the assistant search the latest code"
+          className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
         >
-          <ArrowLeft size={16} />
-          Back to repositories
+          {indexing ? 'Indexing…' : 'Index repository'}
         </button>
+      </PageHeader>
 
-        <h2 className="text-2xl font-bold text-white">
-          {repositoryTree?.repository.name ?? 'Repository Explorer'}
-        </h2>
-
-        <p className="mt-2 text-sm text-slate-400">
-          {repositoryTree?.repository.fullName}
-        </p>
-      </div>
-      {indexMessage && (
-        <p role="status" className="mt-3 text-sm text-emerald-400">
-          {indexMessage}
+      {message && (
+        <p
+          role={indexError ? 'alert' : 'status'}
+          className={`border-b border-slate-800 px-5 py-2 text-xs ${indexError ? 'text-red-400' : 'text-emerald-400'}`}
+        >
+          {message}
         </p>
       )}
-      {indexError && (
-        <p role="alert" className="mt-3 text-sm text-red-400">
-          {indexError}
-        </p>
-      )}
-
-      <button
-  onClick={() =>
-    navigate(`/repositories/${repositoryId}/dependencies`)
-  }
-  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
->
-  View Dependency Graph
-</button>
-<button
-  onClick={() =>
-    navigate(`/repositories/${repositoryId}/issues/investigate`)
-  }
-  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
->
-  Investigate a Bug
-</button>
-<button
-  onClick={() =>
-    navigate(`/repositories/${repositoryId}/assistant`)
-  }
-  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
->
-  Ask about Repository
-</button>
-<button
-  onClick={handleIndexRepository}
-  disabled={indexing}
-  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
->
-  {indexing ? 'Indexing Repository...' : 'Index Repository'}
-</button>
 
       {loading ? (
-        <p className="py-12 text-center text-slate-400">
-          Loading repository structure...
-        </p>
+        <p className="p-10 text-center text-sm text-slate-400">Loading repository…</p>
       ) : error ? (
-        <div className="rounded-xl border border-red-500/20 p-6 text-center">
-          <p className="text-red-400">{error}</p>
-
+        <div className="p-10 text-center">
+          <p className="text-sm text-red-400">{error}</p>
           <button
             onClick={() => setReloadKey((key) => key + 1)}
-            className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white"
+            className="mt-3 rounded-md bg-slate-800 px-3 py-1.5 text-xs text-white"
           >
             Retry
           </button>
         </div>
       ) : repositoryTree ? (
-        <>
-          {repositoryTree.truncated && (
-            <p className="text-sm text-amber-400">
-              GitHub returned a partial file tree because the
-              repository exceeds the API response limit.
-            </p>
-          )}
+        <div className="flex min-h-0 flex-1">
+          <div className="w-72 shrink-0 overflow-auto border-r border-slate-800 p-2 max-lg:w-52">
+            {repositoryTree.truncated && (
+              <p className="px-2 pb-2 text-xs text-amber-400">
+                GitHub returned a partial file tree for this large repository.
+              </p>
+            )}
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            {/* File explorer */}
-            <div className="min-h-[450px] rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
-              <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="font-semibold text-white">
-                  Files and folders
-                </h3>
-
-                <span className="text-xs text-slate-500">
-                  {repositoryTree.entries.length} items
-                </span>
-              </div>
-
-              {treeNodes.length === 0 ? (
-                <p className="py-8 text-sm text-slate-500">
-                  This repository is empty.
-                </p>
-              ) : (
-                treeNodes.map((node) => (
-                  <TreeNodeRow
-                    key={node.path}
-                    node={node}
-                    selectedPath={selectedFile?.path ?? null}
-                    onSelect={handleSelectFile}
-                    />
-                ))
-              )}
-            </div>
-
-            {/* Selected file information */}
-            <div className="min-h-[300px] rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
-              {selectedFile ? (
-  <>
-    <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
-      <div>
-        <h3 className="font-semibold text-white">
-          {selectedFile.name}
-        </h3>
-
-        <p className="mt-2 break-all text-xs text-slate-400">
-          {selectedFile.path}
-        </p>
-      </div>
-
-      <span className="shrink-0 text-xs text-slate-500">
-        {selectedFile.size ?? 'Unknown'} bytes
-      </span>
-    </div>
-
-    {fileLoading ? (
-      <p className="py-10 text-center text-slate-400">
-        Fetching source code from GitHub...
-      </p>
-    ) : fileError ? (
-      <div className="mt-5 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
-        <p className="text-sm text-amber-400">
-          {fileError}
-        </p>
-      </div>
-    ) : fileContent !== null ? (
-      <div className="mt-5 max-h-[600px] overflow-auto rounded-xl border border-slate-800 bg-slate-950">
-        <div className="border-b border-slate-800 px-4 py-2 text-xs text-slate-500">
-          Source code preview
-        </div>
-
-        <pre className="p-4 text-sm leading-6 text-slate-300">
-          <code>{fileContent}</code>
-        </pre>
-      </div>
-    ) : null}
-  </>
-) : (
-  <div className="flex h-full min-h-[250px] items-center justify-center text-center">
-    <div>
-      <FileCode2
-        size={32}
-        className="mx-auto mb-3 text-slate-600"
-      />
-
-      <p className="font-medium text-slate-300">
-        Select a file
-      </p>
-
-      <p className="mt-2 text-sm text-slate-500">
-        Choose a file from the explorer to view its contents.
-      </p>
-    </div>
-  </div>
-)}
-            </div>
+            {treeNodes.length === 0 ? (
+              <p className="p-2 text-xs text-slate-500">This repository is empty.</p>
+            ) : (
+              treeNodes.map((node) => (
+                <TreeNodeRow
+                  key={node.path}
+                  node={node}
+                  selectedPath={selectedFile?.path ?? null}
+                  onSelect={handleSelectFile}
+                />
+              ))
+            )}
           </div>
-        </>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            {!selectedFile ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-slate-500">
+                <FileCode2 size={28} />
+                Select a file to read it
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-2 font-mono text-xs">
+                  <span className="truncate text-slate-300">{selectedFile.path}</span>
+                  <span className="shrink-0 text-slate-500">{selectedFile.size ?? '?'} bytes</span>
+                </div>
+
+                {fileLoading ? (
+                  <p className="p-6 text-sm text-slate-400">Loading file…</p>
+                ) : fileError ? (
+                  <p className="p-6 text-sm text-amber-400">{fileError}</p>
+                ) : fileContent !== null ? (
+                  <div className="flex-1 overflow-auto py-3 font-mono text-[13px] leading-5">
+                    <div className="flex min-w-max">
+                      <pre aria-hidden className="select-none px-4 text-right text-slate-600">
+                        {fileContent.split('\n').map((_, index) => index + 1).join('\n')}
+                      </pre>
+                      <pre className="pr-6 text-slate-300">
+                        <code>{fileContent}</code>
+                      </pre>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+        </div>
       ) : null}
-    </div>
+    </>
   )
 }

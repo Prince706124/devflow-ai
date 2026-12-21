@@ -1,0 +1,5 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { uniqueTags } = require('../src/tags')
+test('exact', () => assert.deepEqual(uniqueTags(['a', 'a']), ['a']))
+test('case', () => assert.deepEqual(uniqueTags(['JS', 'go', 'js']), ['JS', 'go']))

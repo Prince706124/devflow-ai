@@ -1,0 +1,14 @@
+{
+  "pagination": "Asking for page 1 of a list skips the first page of items; page 1 should return the first items.",
+  "average": "The average of an empty list shows NaN in reports. It should be 0.",
+  "email": "Users with a plus sign in their email, like ann+news@example.com, are told their email is invalid.",
+  "slug": "Slugs must not start or end with a dash. The title 'Hello, World! ' should give 'hello-world', but it currently gives 'hello-world-'.",
+  "cart": "The cart total ignores quantities: two items priced 5 are charged 5, not 10.",
+  "overdue": "Tasks that are due today are shown as overdue. They should only be overdue after the due date has passed.",
+  "capitalize": "Capitalizing a user's empty display name crashes the profile page.",
+  "dedupe": "The tag list shows both 'JS' and 'js'. Duplicates should be removed ignoring case, keeping the first one.",
+  "limiter": "The rate limiter lets one request too many through: a limit of 3 allows 4 requests.",
+  "chunk": "Add a function chunk(items, size) to the array helpers that splits a list into groups of the given size, and export it.",
+  "query": "Add a parseQuery(queryString) function in a new file src/query.js that turns 'a=1&b=hello%20world' into { a: '1', b: 'hello world' } and export it. A leading '?' should be ignored.",
+  "invoice": "Invoices show prices ten times too large: a 1999 cent item prints as $199.90 instead of $19.99."
+}

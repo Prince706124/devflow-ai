@@ -3,6 +3,7 @@ import { prisma } from '../../config/prisma.js'
 import { githubApp } from '../../config/github-app.js'
 import { createHash } from 'node:crypto'
 import { embed } from './retrieval.service.js'
+import { env } from '../../config/env.js'
 
 import {
   analyzeSourceCode,
@@ -81,6 +82,7 @@ function extractCodeChunks(
     // Hash the identity and content of this particular chunk.
     const chunkHash = createHash('sha256')
       .update([
+        env.OPENAI_EMBEDDING_MODEL,
         filePath,
         symbol.kind,
         symbol.name,
@@ -106,7 +108,7 @@ function extractCodeChunks(
   if (extracted.length === 0 && sourceCode.trim()) {
     const content = sourceCode
     const chunkHash = createHash('sha256')
-      .update(`${filePath}\0file\0${content}`)
+      .update(`${env.OPENAI_EMBEDDING_MODEL}\0${filePath}\0file\0${content}`)
       .digest('hex')
 
     extracted.push({
@@ -121,6 +123,9 @@ function extractCodeChunks(
 
   return extracted
 }
+
+export const indexVersion = (treeSha: string) =>
+  `${env.OPENAI_EMBEDDING_MODEL}:${treeSha}`
 
 export async function indexRepository(
   userId: string,
@@ -473,7 +478,7 @@ export async function indexRepository(
       },
       data: {
         lastIndexedAt: new Date(),
-        lastIndexedTreeSha: treeData.sha,
+        lastIndexedTreeSha: indexVersion(treeData.sha),
       },
     })
   },

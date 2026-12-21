@@ -1,0 +1,5 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { total, summary } = require('../src/cart')
+test('quantity', () => assert.equal(total([{ price: 5, quantity: 2 }, { price: 1, quantity: 1 }]), 11))
+test('summary', () => assert.equal(summary([{ price: 2.5, quantity: 2 }]), 'Total: $5.00'))

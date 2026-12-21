@@ -1,0 +1,5 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { average } = require('../src/stats')
+test('average', () => assert.equal(average([2, 4]), 3))
+test('empty', () => assert.equal(average([]), 0))

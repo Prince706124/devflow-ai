@@ -1,14 +1,16 @@
+import { ChatPromptTemplate } from '@langchain/core/prompts'
+import { StringOutputParser } from '@langchain/core/output_parsers'
 
 import { prisma } from '../../config/prisma.js'
-import { githubApp } from '../../config/github-app.js'
-import { openai } from '../../config/openai.js'
 import { env } from '../../config/env.js'
+import { githubApp } from '../../config/github-app.js'
+import { chatModel } from '../../config/llm.js'
 import { retrieveChunks } from './retrieval.service.js'
 
 const MAX_COMMENTS = 20
 const MAX_CONTEXT_SIZE = 35_000
 // Problem text + code. About 12k tokens, to fit num_ctx in ollama-cpu/Modelfile.
-const MAX_INPUT_SIZE = 40_000
+const MAX_INPUT_SIZE = Math.min(40_000, env.LLM_CONTEXT_CHARS)
 const MAX_LISTED_ISSUES = 100
 const MAX_ISSUE_PAGES = 5
 
@@ -46,7 +48,7 @@ interface Problem {
 }
 
 // Returns null when the repository isn't owned by this user.
-function findOwnedRepository(userId: string, repositoryId: string) {
+export function findOwnedRepository(userId: string, repositoryId: string) {
   return prisma.repository.findFirst({
     where: {
       id: repositoryId,
@@ -69,7 +71,7 @@ type OwnedRepository = NonNullable<
   Awaited<ReturnType<typeof findOwnedRepository>>
 >
 
-function getOctokit(repository: OwnedRepository) {
+export function getOctokit(repository: OwnedRepository) {
   const installationId = Number(
     repository.installation.githubInstallationId
   )
@@ -237,6 +239,20 @@ function problemFromCustom(
   }
 }
 
+// Only issue mode calls GitHub. Null means the number is a pull request.
+export async function loadProblem(
+  repository: OwnedRepository,
+  input: InvestigationInput
+) {
+  if (input.mode === 'custom') {
+    return { issue: null, problem: problemFromCustom(input) }
+  }
+
+  const issue = await fetchGithubIssue(repository, input.issueNumber)
+
+  return issue ? { issue, problem: problemFromIssue(issue) } : null
+}
+
 export async function investigate(
   userId: string,
   repositoryId: string,
@@ -249,21 +265,14 @@ export async function investigate(
     return { status: 'not_found' as const }
   }
 
-  // 2. Normalize the problem. Only issue mode calls GitHub.
-  let issue: GithubIssue | null = null
-  let problem: Problem
+  // 2. Normalize the problem.
+  const loaded = await loadProblem(repository, input)
 
-  if (input.mode === 'github_issue') {
-    issue = await fetchGithubIssue(repository, input.issueNumber)
-
-    if (!issue) {
-      return { status: 'pull_request' as const }
-    }
-
-    problem = problemFromIssue(issue)
-  } else {
-    problem = problemFromCustom(input)
+  if (!loaded) {
+    return { status: 'pull_request' as const }
   }
+
+  const { issue, problem } = loaded
 
   // 3-4. Rank the indexed chunks against the problem text.
   const retrieval = await retrieveChunks(repository.id, problem.searchText)
@@ -273,7 +282,7 @@ export async function investigate(
   }
 
   // 5. Build a bounded context with exact line numbers.
-  const report = problem.report.slice(0, 18_000)
+  const report = problem.report.slice(0, Math.min(18_000, MAX_INPUT_SIZE / 2))
   const contextLimit = Math.min(
     MAX_CONTEXT_SIZE,
     MAX_INPUT_SIZE - report.length
@@ -311,10 +320,17 @@ export async function investigate(
   const { keywordMatch } = retrieval
 
   // 6. Ask the configured LLM to investigate.
-  const response = await openai.responses.create({
-    model: env.OPENAI_MODEL,
+  // LangChain chain: prompt template -> model -> plain text.
+  const chain = ChatPromptTemplate.fromMessages([
+    ['system', '{instructions}'],
+    ['user', '{input}'],
+  ])
+    .pipe(chatModel)
+    .pipe(new StringOutputParser())
 
-    instructions: `
+  const investigation = (
+    await chain.invoke({
+      instructions: `
 You are DevFlow AI, an experienced software debugging assistant.
 
 Investigate the reported bug using only the report and the
@@ -345,8 +361,7 @@ Cite code claims using:
 
 Only reference source ranges supplied in the retrieved code.
 `,
-
-    input: `
+      input: `
 REPOSITORY: ${repository.fullName}
 DEFAULT BRANCH: ${repository.defaultBranch}
 
@@ -361,11 +376,8 @@ ${context}
 
 Investigate this bug using the evidence above.
 `,
-
-    max_output_tokens: 2200,
-  })
-
-  const investigation = response.output_text.trim()
+    })
+  ).trim()
 
   if (!investigation) {
     throw new Error('The AI returned an empty investigation')

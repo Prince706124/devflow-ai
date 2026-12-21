@@ -1,0 +1,6 @@
+{
+  "name": "limiter",
+  "scripts": {
+    "test": "node --test"
+  }
+}

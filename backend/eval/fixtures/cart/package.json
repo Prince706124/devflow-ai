@@ -1,0 +1,6 @@
+{
+  "name": "cart",
+  "scripts": {
+    "test": "node --test"
+  }
+}

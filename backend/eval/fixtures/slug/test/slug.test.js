@@ -1,0 +1,6 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { slugify } = require('../src/slug')
+test('simple', () => assert.equal(slugify('Hello World'), 'hello-world'))
+test('trailing', () => assert.equal(slugify('Hello, World! '), 'hello-world'))
+test('leading', () => assert.equal(slugify('  Hi'), 'hi'))

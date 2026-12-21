@@ -2,9 +2,10 @@
 // Database, GitHub and the model are stubbed; nothing is called.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { AIMessage } from '@langchain/core/messages'
 
 import { githubApp } from '../../config/github-app.js'
-import { openai } from '../../config/openai.js'
+import { chatModel, embeddings } from '../../config/llm.js'
 import { prisma } from '../../config/prisma.js'
 import { investigate, listRepositoryIssues } from './issue-investigation.service.js'
 import { investigationSchema } from './issue-investigation.controller.js'
@@ -27,9 +28,7 @@ stub(prisma.codeChunk, 'findMany', async () => [
     content: 'function refreshToken() {\n}', repositoryFile: { path: 'src/auth.ts' } },
 ])
 stub(prisma, '$queryRaw', async () => [])
-stub(openai, 'embeddings', {
-  create: async () => ({ data: [{ embedding: new Array(768).fill(0) }] }),
-})
+stub(embeddings, 'embedDocuments', async (texts: string[]) => texts.map(() => new Array(768).fill(0)))
 stub(githubApp, 'getInstallationOctokit', async () => {
   githubCalls++
   return {
@@ -39,11 +38,9 @@ stub(githubApp, 'getInstallationOctokit', async () => {
     ] }),
   }
 })
-stub(openai, 'responses', {
-  create: async ({ input }: { input: string }) => {
-    prompt = input
-    return { output_text: 'report' }
-  },
+stub(chatModel, 'invoke', async (value: { toString(): string }) => {
+  prompt = value.toString()
+  return new AIMessage('report')
 })
 
 const custom = investigationSchema.parse({

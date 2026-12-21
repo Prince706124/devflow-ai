@@ -1,0 +1,6 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { overdue } = require('../src/tasks')
+test('past is overdue', () => assert.equal(overdue([{ due: '2026-01-01', done: false }], '2026-01-02').length, 1))
+test('today is not overdue', () => assert.equal(overdue([{ due: '2026-01-02', done: false }], '2026-01-02').length, 0))
+test('done is ignored', () => assert.equal(overdue([{ due: '2026-01-01', done: true }], '2026-01-02').length, 0))

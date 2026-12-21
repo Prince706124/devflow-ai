@@ -1,0 +1,6 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { chunk, last } = require('../src/array')
+test('last', () => assert.equal(last([1, 2]), 2))
+test('chunk', () => assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]))
+test('chunk empty', () => assert.deepEqual(chunk([], 3), []))

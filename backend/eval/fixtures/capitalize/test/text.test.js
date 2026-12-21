@@ -1,0 +1,6 @@
+const { test } = require('node:test')
+const assert = require('node:assert')
+const { capitalize, title } = require('../src/text')
+test('word', () => assert.equal(capitalize('bob'), 'Bob'))
+test('empty', () => assert.equal(capitalize(''), ''))
+test('title with double space', () => assert.equal(title('a  b'), 'A  B'))

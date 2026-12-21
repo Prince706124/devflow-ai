@@ -1,0 +1,6 @@
+{
+  "name": "capitalize",
+  "scripts": {
+    "test": "node --test"
+  }
+}

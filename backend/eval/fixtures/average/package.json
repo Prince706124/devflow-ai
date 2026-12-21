@@ -1,0 +1,6 @@
+{
+  "name": "average",
+  "scripts": {
+    "test": "node --test"
+  }
+}

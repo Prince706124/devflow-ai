@@ -1,0 +1,6 @@
+{
+  "name": "email",
+  "scripts": {
+    "test": "node --test"
+  }
+}
